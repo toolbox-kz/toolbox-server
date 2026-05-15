@@ -9,15 +9,21 @@ datasource db {
 
 enum Role {
   USER
-  SUPERUSER
   ADMIN
+  SUPERUSER
+}
+
+enum ToolStatus {
+  AVAILABLE
+  RENTED
+  BROKEN
 }
 
 model User {
   id        Int      @id @default(autoincrement())
   phone     String   @unique
   role      Role     @default(USER)
-  tools     Tool[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -26,8 +32,10 @@ model Tool {
   id          Int      @id @default(autoincrement())
   title       String
   description String?
-  userId      Int
-  user        User     @relation(fields: [userId], references: [id])
+  price       Int
+  deposit     Int
+  status      ToolStatus @default(AVAILABLE)
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
