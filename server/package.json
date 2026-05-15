@@ -1,0 +1,26 @@
+{
+  "name": "tool-box",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/esdp6493207/ajs-24-team-2/tool-box.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://gitlab.com/esdp6493207/ajs-24-team-2/tool-box/issues"
+  },
+  "homepage": "https://gitlab.com/esdp6493207/ajs-24-team-2/tool-box#readme",
+  "dependencies": {
+    "@prisma/client": "^5.22.0"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
+  }
+}
