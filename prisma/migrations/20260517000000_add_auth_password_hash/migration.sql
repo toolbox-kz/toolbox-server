@@ -1,0 +1,12 @@
+ALTER TABLE "User" RENAME COLUMN "createdAt" TO "created_at";
+
+ALTER TABLE "User"
+ADD COLUMN "password_hash" TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE "User" DROP COLUMN IF EXISTS "updatedAt";
+ALTER TABLE "User" DROP COLUMN IF EXISTS "role";
+
+ALTER TABLE "User"
+ALTER COLUMN "password_hash" DROP DEFAULT;
+
+DROP TYPE IF EXISTS "Role";

@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ToolStatus {
+  AVAILABLE
+  RENTED
+  BROKEN
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  phone        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("User")
+}
+
+model Tool {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  price       Int
+  deposit     Int
+  status      ToolStatus @default(AVAILABLE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("Tool")
+}
