@@ -1,25 +1,29 @@
 # ToolBox Backend
 
-Backend на NestJS с PostgreSQL и Prisma.
+Основной backend для ToolBox. Здесь живут инструменты (`/tools`) и авторизация (`/auth`).
 
-Сервер находится в папке [server](/Users/mac/Desktop/ToolBox/tool-box/server).
+## Что нужно
 
-## Требования
-
-- Node.js 20+
+- Node.js
 - npm
-- Docker Desktop
+- PostgreSQL
 
-## Установка
+
+## Первый запуск
+
+Перейди в папку основного backend:
 
 ```bash
-cd /Users/mac/Desktop/ToolBox/tool-box/server
+cd /Users/mac/Desktop/ToolBox/tool-box
+```
+
+Установи зависимости:
+
+```bash
 npm install
 ```
 
-## Конфигурация
-
-Пример `.env`:
+Создай или проверь файл `.env`:
 
 ```env
 NODE_ENV=development
@@ -31,42 +35,222 @@ PORT=3000
 CORS_ORIGIN=*
 ```
 
-## Запуск
+Важно: PostgreSQL должен быть уже запущен, а база `toolbox` должна существовать.
 
-Поднять базу:
+Примени миграции Prisma:
 
 ```bash
-npm run db:up
+npm run prisma:migrate
 ```
 
-Применить миграции:
+Запусти backend:
 
 ```bash
-npm run prisma:deploy
+npm run dev
 ```
 
-Запустить сервер:
+После запуска API будет доступен по адресу:
 
-```bash
-npm run start:dev
+```text
+http://localhost:3000
 ```
 
-Остановить базу:
+Для телефона или Expo frontend используй локальный IP компьютера, например:
 
-```bash
-npm run db:down
+```text
+http://192.168.123.7:3000
 ```
 
-## Полезные команды
+## Команды
 
 ```bash
-npm run prisma:generate
-npm run prisma:studio
+npm run dev
+```
+
+Запускает backend в dev-режиме. Перед стартом автоматически выполняет `prisma generate`.
+
+```bash
 npm run build
 ```
 
-## Auth endpoints
+Собирает TypeScript в папку `dist`.
 
-- `POST /auth/register`
-- `POST /auth/login`
-- `GET /auth/me`
+```bash
+npm start
+```
+
+Запускает собранный backend из `dist`. Перед этим нужно выполнить `npm run build`.
+
+```bash
+npm run prisma:migrate
+```
+
+Применяет миграции к локальной базе данных.
+
+```bash
+npm run prisma:generate
+```
+
+Генерирует Prisma Client.
+
+```bash
+npm run prisma:studio
+```
+
+Открывает Prisma Studio для просмотра данных в базе.
+
+## Авторизация
+
+Авторизация перенесена в основной backend из auth-backend примера и работает через JWT.
+
+### Регистрация
+
+```http
+POST /auth/register
+Content-Type: application/json
+```
+
+Body:
+
+```json
+{
+  "phone": "77000000000",
+  "password": "password123"
+}
+```
+
+Ответ:
+
+```json
+{
+  "token": "jwt-token",
+  "user": {
+    "id": 1,
+    "phone": "77000000000"
+  }
+}
+```
+
+### Вход
+
+```http
+POST /auth/login
+Content-Type: application/json
+```
+
+Body:
+
+```json
+{
+  "phone": "77000000000",
+  "password": "password123"
+}
+```
+
+Ответ:
+
+```json
+{
+  "token": "jwt-token",
+  "user": {
+    "id": 1,
+    "phone": "77000000000"
+  }
+}
+```
+
+### Текущий пользователь
+
+```http
+GET /auth/me
+Authorization: Bearer jwt-token
+```
+
+Ответ:
+
+```json
+{
+  "id": 1,
+  "phone": "77000000000"
+}
+```
+
+Если токена нет или он неправильный, backend вернет:
+
+```json
+{
+  "message": "Unauthorized"
+}
+```
+
+## Инструменты
+
+### Список инструментов
+
+```http
+GET /tools
+```
+
+### Один инструмент
+
+```http
+GET /tools/:id
+```
+
+### Создать инструмент
+
+```http
+POST /tools
+Content-Type: application/json
+```
+
+Body:
+
+```json
+{
+  "title": "Дрель",
+  "description": "Аккумуляторная дрель",
+  "price": 3000,
+  "deposit": 10000
+}
+```
+
+### Обновить инструмент
+
+```http
+PUT /tools/:id
+Content-Type: application/json
+```
+
+### Удалить инструмент
+
+```http
+DELETE /tools/:id
+```
+
+## Подключение frontend
+
+Во frontend в файле `.env` должен быть адрес основного backend:
+
+```env
+EXPO_PUBLIC_API_BASE_URL=http://192.168.123.7:3000
+```
+
+Если frontend запускается на этом же компьютере в браузере, можно использовать:
+
+```env
+EXPO_PUBLIC_API_BASE_URL=http://localhost:3000
+```
+
+Если запускаешь на телефоне через Expo, `localhost` не подойдет. Нужно указать IP компьютера в локальной сети.
+
+## Структура
+
+```text
+src/app/server.ts          Express server
+src/auth                   Авторизация, JWT, login/register/me
+src/admin-tool             CRUD инструментов
+src/shared/prisma.ts       Prisma Client
+prisma/schema.prisma       Prisma schema
+prisma/migrations          Миграции базы данных
+```

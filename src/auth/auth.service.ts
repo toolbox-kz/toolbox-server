@@ -1,90 +1,135 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
-import { JwtPayload } from './jwt.strategy';
-import { SafeUser, UsersService } from '../users/users.service';
+import { prisma } from "../shared/prisma";
+import { AuthCredentials, JwtPayload, SafeUser } from "./auth.types";
 
-type AuthResponse = {
-  token: string;
-  user: SafeUser;
+const SALT_ROUNDS = 10;
+const DEFAULT_JWT_EXPIRES_IN = "7d";
+
+const normalizePhone = (phone: string) => phone.replace(/[^\d+]/g, "");
+
+const validateCredentials = ({ phone, password }: AuthCredentials) => {
+  const normalizedPhone = normalizePhone(phone);
+
+  if (!/^\+?[1-9]\d{7,14}$/.test(normalizedPhone)) {
+    return { error: "phone must be a valid international phone number" };
+  }
+
+  if (password.length < 8 || password.length > 72) {
+    return { error: "password must be between 8 and 72 characters" };
+  }
+
+  return { phone: normalizedPhone };
 };
 
-const DEFAULT_JWT_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
+const getJwtSecret = () => process.env.JWT_SECRET ?? "toolbox-dev-secret";
 
-@Injectable()
-export class AuthService {
-  private readonly saltRounds = 10;
+const getJwtExpiresIn = (): jwt.SignOptions["expiresIn"] => {
+  const value = process.env.JWT_EXPIRES_IN ?? DEFAULT_JWT_EXPIRES_IN;
 
-  constructor(
-    private readonly usersService: UsersService,
-    private readonly jwtService: JwtService,
-    private readonly configService: ConfigService,
-  ) {}
+  return /^\d+$/.test(value) ? Number(value) : (value as jwt.SignOptions["expiresIn"]);
+};
 
-  async register(dto: RegisterDto): Promise<AuthResponse> {
-    const existingUser = await this.usersService.findByPhone(dto.phone);
+const toSafeUser = (user: { id: number; phone: string }): SafeUser => ({
+  id: user.id,
+  phone: user.phone,
+});
+
+const signToken = (user: SafeUser) => {
+  const payload: JwtPayload = {
+    userId: user.id,
+    phone: user.phone,
+  };
+  const options: jwt.SignOptions = {
+    expiresIn: getJwtExpiresIn(),
+  };
+
+  return jwt.sign(payload, getJwtSecret(), options);
+};
+
+export const authService = {
+  async register(credentials: AuthCredentials) {
+    const validated = validateCredentials(credentials);
+
+    if ("error" in validated) {
+      return { status: 400 as const, body: { message: validated.error } };
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { phone: validated.phone },
+    });
 
     if (existingUser) {
-      throw new ConflictException('User with this phone already exists');
+      return {
+        status: 409 as const,
+        body: { message: "User with this phone already exists" },
+      };
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, this.saltRounds);
-    const user = await this.usersService.create({
-      phone: dto.phone,
-      passwordHash,
+    const passwordHash = await bcrypt.hash(credentials.password, SALT_ROUNDS);
+    const user = await prisma.user.create({
+      data: {
+        phone: validated.phone,
+        passwordHash,
+      },
     });
+    const safeUser = toSafeUser(user);
 
     return {
-      token: await this.signToken(user.id, user.phone),
-      user: this.usersService.toSafeUser(user),
+      status: 201 as const,
+      body: {
+        token: signToken(safeUser),
+        user: safeUser,
+      },
     };
-  }
+  },
 
-  async login(dto: LoginDto): Promise<AuthResponse> {
-    const user = await this.usersService.findByPhone(dto.phone);
+  async login(credentials: AuthCredentials) {
+    const validated = validateCredentials(credentials);
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid phone or password');
+    if ("error" in validated) {
+      return { status: 400 as const, body: { message: validated.error } };
     }
 
-    const passwordMatches = await bcrypt.compare(dto.password, user.passwordHash);
+    const user = await prisma.user.findUnique({
+      where: { phone: validated.phone },
+    });
 
-    if (!passwordMatches) {
-      throw new UnauthorizedException('Invalid phone or password');
+    if (
+      !user ||
+      !user.passwordHash ||
+      !(await bcrypt.compare(credentials.password, user.passwordHash))
+    ) {
+      return {
+        status: 401 as const,
+        body: { message: "Invalid phone or password" },
+      };
+    }
+
+    const safeUser = toSafeUser(user);
+
+    return {
+      status: 200 as const,
+      body: {
+        token: signToken(safeUser),
+        user: safeUser,
+      },
+    };
+  },
+
+  async me(userId: number) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      return { status: 401 as const, body: { message: "User not found" } };
     }
 
     return {
-      token: await this.signToken(user.id, user.phone),
-      user: this.usersService.toSafeUser(user),
+      status: 200 as const,
+      body: toSafeUser(user),
     };
-  }
-
-  async me(userId: number): Promise<SafeUser> {
-    const user = await this.usersService.findById(userId);
-
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
-
-    return this.usersService.toSafeUser(user);
-  }
-
-  private async signToken(userId: number, phone: string): Promise<string> {
-    const payload: JwtPayload = { userId, phone };
-
-    return this.jwtService.signAsync(payload, {
-      secret: this.configService.getOrThrow<string>('JWT_SECRET'),
-      expiresIn:
-        this.configService.get<number>('JWT_EXPIRES_IN') ??
-        DEFAULT_JWT_EXPIRES_IN_SECONDS,
-    });
-  }
-}
+  },
+};

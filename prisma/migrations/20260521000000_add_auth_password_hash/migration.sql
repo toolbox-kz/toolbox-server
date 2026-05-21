@@ -1,0 +1,5 @@
+ALTER TABLE "User"
+ADD COLUMN "password_hash" TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE "User"
+ALTER COLUMN "password_hash" DROP DEFAULT;

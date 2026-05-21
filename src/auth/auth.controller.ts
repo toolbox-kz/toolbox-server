@@ -1,33 +1,35 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
-import { Request } from 'express';
+import { Request, Response } from "express";
 
-import { AuthService } from './auth.service';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
-import { AuthenticatedUser } from './jwt.strategy';
-import { JwtAuthGuard } from './jwt-auth.guard';
+import { AuthenticatedRequest } from "./auth.middleware";
+import { authService } from "./auth.service";
+import { AuthCredentials } from "./auth.types";
 
-type AuthenticatedRequest = Request & {
-  user: AuthenticatedUser;
+export const register = async (
+  req: Request<{}, {}, AuthCredentials>,
+  res: Response
+) => {
+  const result = await authService.register(req.body);
+
+  res.status(result.status).json(result.body);
 };
 
-@Controller('auth')
-export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+export const login = async (
+  req: Request<{}, {}, AuthCredentials>,
+  res: Response
+) => {
+  const result = await authService.login(req.body);
 
-  @Post('register')
-  async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  res.status(result.status).json(result.body);
+};
+
+export const me = async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.userId;
+
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
   }
 
-  @Post('login')
-  async login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
-  }
+  const result = await authService.me(userId);
 
-  @UseGuards(JwtAuthGuard)
-  @Get('me')
-  async me(@Req() request: AuthenticatedRequest) {
-    return this.authService.me(request.user.id);
-  }
-}
+  res.status(result.status).json(result.body);
+};
