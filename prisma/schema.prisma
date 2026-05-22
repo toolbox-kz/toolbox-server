@@ -12,6 +12,7 @@ datasource db {
 enum Role {
   USER
   ADMIN
+  SUPERUSER
 }
 
 enum ToolStatus {
@@ -20,24 +21,34 @@ enum ToolStatus {
   BROKEN
 }
 
-model User {
-  id           Int    @id @default(autoincrement())
-  phone        String @unique
-  passwordHash String @map("password_hash")
-  role         Role   @default(USER)
+enum ToolCondition {
+  GOOD
+  DAMAGED
+}
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model User {
+  id           Int      @id @default(autoincrement())
+  phone        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model Tool {
-  id          Int        @id @default(autoincrement())
+  id          Int             @id @default(autoincrement())
   title       String
   description String?
-  price       Int
-  deposit     Int
-  status      ToolStatus @default(AVAILABLE)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  rentPrice   Int
+  image       String?
+
+  isRented    Boolean         @default(false)
+  condition   ToolCondition   @default(GOOD)
+
+  status      ToolStatus      @default(AVAILABLE)
+
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 }
