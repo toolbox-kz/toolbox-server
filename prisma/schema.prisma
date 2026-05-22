@@ -19,6 +19,11 @@ enum ToolStatus {
   BROKEN
 }
 
+enum ToolCondition {
+  GOOD
+  DAMAGED
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   phone        String   @unique
@@ -30,13 +35,18 @@ model User {
 }
 
 model Tool {
-  id          Int      @id @default(autoincrement())
+  id          Int             @id @default(autoincrement())
   title       String
   description String?
-  price       Int
-  deposit     Int
-  status      ToolStatus @default(AVAILABLE)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  rentPrice   Int
+  image       String?
+
+  isRented    Boolean         @default(false)
+  condition   ToolCondition   @default(GOOD)
+
+  status      ToolStatus      @default(AVAILABLE)
+
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 }
