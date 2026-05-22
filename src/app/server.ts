@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
-import { Prisma } from "@prisma/client";
+import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import { JsonWebTokenError } from "jsonwebtoken";
 
 import authRoutes from "../auth/auth.routes";
@@ -14,6 +14,9 @@ const corsOrigin = process.env.CORS_ORIGIN;
 
 app.use(cors({ origin: corsOrigin === "*" ? true : corsOrigin }));
 app.use(express.json());
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
 app.use("/auth", authRoutes);
 app.use("/tools", toolRoutes);
 
@@ -24,7 +27,7 @@ app.use(
     res: express.Response,
     _next: express.NextFunction
   ) => {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error instanceof PrismaClientKnownRequestError) {
       return res.status(400).json({ message: error.message });
     }
 
