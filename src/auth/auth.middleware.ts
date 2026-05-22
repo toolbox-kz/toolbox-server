@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import type { Role } from "@prisma/client";
 
 import { JwtPayload } from "./auth.types";
 
@@ -28,3 +29,17 @@ export const authenticate = (
     res.status(401).json({ message: "Unauthorized" });
   }
 };
+
+export const requireRole =
+  (...allowedRoles: Role[]) =>
+  (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    next();
+  };

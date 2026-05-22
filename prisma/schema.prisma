@@ -7,6 +7,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// TODO: Add a seed script for ADMIN users, or promote a trusted user manually:
+// UPDATE "User" SET "role" = 'ADMIN' WHERE "phone" = '<phone>';
 enum Role {
   USER
   ADMIN

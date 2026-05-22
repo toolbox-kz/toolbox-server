@@ -17,6 +17,10 @@ const corsOrigin = process.env.CORS_ORIGIN;
 app.use(cors({ origin: corsOrigin === "*" ? true : corsOrigin }));
 app.use(express.json());
 
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use("/auth", authRoutes);
