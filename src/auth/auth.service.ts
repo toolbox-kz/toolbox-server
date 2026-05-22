@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { Role } from "@prisma/client";
 
 import { prisma } from "../shared/prisma";
 import { AuthCredentials, JwtPayload, SafeUser } from "./auth.types";
@@ -31,15 +32,17 @@ const getJwtExpiresIn = (): jwt.SignOptions["expiresIn"] => {
   return /^\d+$/.test(value) ? Number(value) : (value as jwt.SignOptions["expiresIn"]);
 };
 
-const toSafeUser = (user: { id: number; phone: string }): SafeUser => ({
+const toSafeUser = (user: { id: number; phone: string; role: Role }): SafeUser => ({
   id: user.id,
   phone: user.phone,
+  role: user.role,
 });
 
 const signToken = (user: SafeUser) => {
   const payload: JwtPayload = {
     userId: user.id,
     phone: user.phone,
+    role: user.role,
   };
   const options: jwt.SignOptions = {
     expiresIn: getJwtExpiresIn(),
@@ -72,6 +75,7 @@ export const authService = {
       data: {
         phone: validated.phone,
         passwordHash,
+        role: Role.USER,
       },
     });
     const safeUser = toSafeUser(user);
