@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 import { authenticate } from "./auth.middleware";
-import { login, me, register } from "./auth.controller";
+import { login, me, register, resetPassword, updateProfile } from "./auth.controller";
 
 const router = Router();
 
@@ -51,6 +51,30 @@ router.post("/login", login);
 
 /**
  * @swagger
+ * /auth/reset-password:
+ *   post:
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               phone:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *               code:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Password reset and user logged in
+ */
+router.post("/reset-password", resetPassword);
+
+/**
+ * @swagger
  * /auth/me:
  *   get:
  *     tags: [Auth]
@@ -61,5 +85,6 @@ router.post("/login", login);
  *         description: Current user
  */
 router.get("/me", authenticate, me);
+router.put("/me", authenticate, updateProfile);
 
 export default router;

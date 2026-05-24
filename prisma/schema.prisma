@@ -29,6 +29,10 @@ enum ToolCondition {
 model User {
   id           Int      @id @default(autoincrement())
   phone        String   @unique
+  fullName     String   @default("") @map("full_name")
+  photoUrl     String?  @map("photo_url")
+  balance      Int      @default(0)
+  isVerified   Boolean  @default(false) @map("is_verified")
   passwordHash String   @map("password_hash")
   role         Role     @default(USER)
 

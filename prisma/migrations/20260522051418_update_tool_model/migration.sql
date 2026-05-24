@@ -1,37 +1,75 @@
-/*
-  Warnings:
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'Role') THEN
+    CREATE TYPE "Role" AS ENUM ('USER', 'ADMIN', 'SUPERUSER');
+  END IF;
+END $$;
 
-  - You are about to drop the column `created_at` on the `User` table. All the data in the column will be lost.
-  - Added the required column `updatedAt` to the `User` table without a default value. This is not possible if the table is not empty.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_enum
+    WHERE enumtypid = '"Role"'::regtype AND enumlabel = 'SUPERUSER'
+  ) THEN
+    ALTER TYPE "Role" ADD VALUE 'SUPERUSER';
+  END IF;
+END $$;
 
-*/
--- CreateEnum
-CREATE TYPE "Role" AS ENUM ('USER', 'ADMIN', 'SUPERUSER');
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ToolStatus') THEN
+    CREATE TYPE "ToolStatus" AS ENUM ('AVAILABLE', 'RENTED', 'BROKEN');
+  END IF;
+END $$;
 
--- CreateEnum
-CREATE TYPE "ToolStatus" AS ENUM ('AVAILABLE', 'RENTED', 'BROKEN');
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ToolCondition') THEN
+    CREATE TYPE "ToolCondition" AS ENUM ('GOOD', 'DAMAGED');
+  END IF;
+END $$;
 
--- CreateEnum
-CREATE TYPE "ToolCondition" AS ENUM ('GOOD', 'DAMAGED');
+ALTER TABLE "User" DROP COLUMN IF EXISTS "created_at";
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "role" "Role" NOT NULL DEFAULT 'USER';
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
--- AlterTable
-ALTER TABLE "User" DROP COLUMN "created_at",
-ADD COLUMN     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-ADD COLUMN     "role" "Role" NOT NULL DEFAULT 'USER',
-ADD COLUMN     "updatedAt" TIMESTAMP(3) NOT NULL;
-
--- CreateTable
-CREATE TABLE "Tool" (
-    "id" SERIAL NOT NULL,
-    "title" TEXT NOT NULL,
-    "description" TEXT,
-    "rentPrice" INTEGER NOT NULL,
-    "image" TEXT,
-    "isRented" BOOLEAN NOT NULL DEFAULT false,
-    "condition" "ToolCondition" NOT NULL DEFAULT 'GOOD',
-    "status" "ToolStatus" NOT NULL DEFAULT 'AVAILABLE',
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "Tool_pkey" PRIMARY KEY ("id")
+CREATE TABLE IF NOT EXISTS "Tool" (
+  "id" SERIAL NOT NULL,
+  "title" TEXT NOT NULL,
+  "description" TEXT,
+  "rentPrice" INTEGER NOT NULL DEFAULT 0,
+  "image" TEXT,
+  "isRented" BOOLEAN NOT NULL DEFAULT false,
+  "condition" "ToolCondition" NOT NULL DEFAULT 'GOOD',
+  "status" "ToolStatus" NOT NULL DEFAULT 'AVAILABLE',
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "Tool_pkey" PRIMARY KEY ("id")
 );
+
+ALTER TABLE "Tool" DROP CONSTRAINT IF EXISTS "Tool_userId_fkey";
+ALTER TABLE "Tool" DROP COLUMN IF EXISTS "userId";
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'Tool' AND column_name = 'price'
+  ) AND NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'Tool' AND column_name = 'rentPrice'
+  ) THEN
+    ALTER TABLE "Tool" RENAME COLUMN "price" TO "rentPrice";
+  END IF;
+END $$;
+
+ALTER TABLE "Tool" DROP COLUMN IF EXISTS "deposit";
+ALTER TABLE "Tool" ADD COLUMN IF NOT EXISTS "rentPrice" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "Tool" ADD COLUMN IF NOT EXISTS "image" TEXT;
+ALTER TABLE "Tool" ADD COLUMN IF NOT EXISTS "isRented" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Tool" ADD COLUMN IF NOT EXISTS "condition" "ToolCondition" NOT NULL DEFAULT 'GOOD';
+ALTER TABLE "Tool" ADD COLUMN IF NOT EXISTS "status" "ToolStatus" NOT NULL DEFAULT 'AVAILABLE';
+ALTER TABLE "Tool" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "Tool" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
